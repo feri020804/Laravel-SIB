@@ -9,11 +9,4 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// route books
-Route::get('/books', [BookController::class, 'index']);
 
-// route author
-Route::get('/authors', [AuthorController::class, 'index']);
-
-// route genre 
-Route::get('/genres', [GenreController::class, 'index']);

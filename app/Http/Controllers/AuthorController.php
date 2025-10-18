@@ -9,7 +9,11 @@ class AuthorController extends Controller
 {
     public function index() {
         $authors =Author::all();
-        
-        return view('authors', ['authors' => $authors ]);
+
+        return response()->json([
+            "succes" => true,
+            "message" => "get all resource",
+            "data" => $authors,
+        ]);
     }
 }
