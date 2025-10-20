@@ -52,4 +52,74 @@ class GenreController extends Controller
             'data' => $genre,
         ], 201);
     }
+
+    public function show(string $id) {
+        $genre = Genre::find($id);
+
+        if(!$genre) {
+            return response()->json([
+                'success' => false,
+                'message' => 'resource not found',
+            ], 404);
+        };
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Get detail resource',
+            'data' => $genre, 
+        ]);
+    }
+
+    public function update(string $id, Request$request) {
+        // mencari data 
+        $genre = Genre::find($id);
+
+        // validator 
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:100',
+            'description' => 'required|string'
+        ]);
+
+        if ($validator->fails()){
+            return response()->json([
+                'success'=> false,
+                'message' => $validator->errors(),
+            ], 422);
+                
+        }
+
+        // menyiapkan data 
+        $data = [
+            'name' => $request->name,
+            'description' => $request->description,
+        ];
+
+        // update data 
+        $genre->update($data);
+        return response()->json([
+            'success' => true,
+            'message' => 'Resource updated successfully'
+        ], 200);
+        
+    }
+
+    public function destroy(string $id) {
+        $genre = Genre::find($id);
+
+        if(!$genre) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Resource not found'
+            ], 404);
+        }
+        
+        $genre->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Resource delete successfully'
+        ], 200);
+    }
+
+
 }
