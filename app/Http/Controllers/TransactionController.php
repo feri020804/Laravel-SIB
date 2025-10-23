@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Book;
+use App\Models\Transaction;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class TransactionController extends Controller
+{
+    public function index() {
+        $transactions = Transaction::with('user', 'book')->get();
+
+        if($transactions->isEmpty()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Resource data not found',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Get all resource',
+            'data' => $transactions
+        ]);
+    }
+
+    public function store(Request $request) {
+        // 1 Validator & cek validator
+        $validator = Validator::make($request->all(), [
+            'book_id' => 'required|exists:books,id',
+            'quantity' => 'required|integer|min:1', 
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validator error',
+                'data' => $validator->errors(),
+            ], 422);
+        }
+        // 2 generate orderNumber -> unique | ORD-0003
+        $uniqueCode = "ORD-" . strtoupper(uniqid());
+        
+        // 3 ambil user yang sedang login & cek login ( apakah ada data user?)
+        $user = auth('api')->user();
+
+        if(!$user) {
+            return  response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 401);
+        }
+        
+        // 4 Mencari data buku dari request
+        $book = Book::find($request->book_id); 
+
+        // 5 cek stock buku 
+        if ($book->stock < $request->quantity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Stok barang tidak cukup', 
+            ], 400);
+        }
+        // 6 Hitung total harga = price * quantity
+        $total_amount = $book->price * $request->quantity;
+        
+
+        // 7 kurangi stok buku (update)
+        $book->stock -= $request->quantity;
+        $book->save();
+
+        // 8 simpan data transaksi
+        $transactions =  Transaction::create([
+            'order_number' => $uniqueCode,
+            'customer_id' => $user->id,
+            'book_id' => $request->book_id,
+            'total_amount' => $total_amount,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'transaction created succesfully',
+            'data' => $transactions
+        ], 201);
+
+    }
+    public function show(string $id) {
+        $transaction = Transaction::with('user', 'book')->find($id);
+
+        if(!$transaction) {
+            return response()->json([
+                'success' => false,
+                'message' => "Resource not found",
+            ], 404);
+        };
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Get detail resource',
+            'data' => $transaction,
+        ], 200);
+    }
+}
